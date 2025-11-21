@@ -1,2 +1,4 @@
 ﻿video_id,upload_date,ticker,surge_score,sentiment_transcript,sentiment_comments,signal,confidence,combined_score,entry_price,exit_price,return_pct,success,reason
 abcd1234,2024-11-10,삼성전자,4.5,0.42,0.38,LONG,0.72,0.46,190.5,197.8,3.83,True,OK
+xyz002,2024-10-21,LG에너지솔루션,3.1,0.10,-0.12,SHORT,0.68,0.22,412.0,385.2,-6.50,False,LOSS
+qwe003,2024-11-02,현대차,2.5,0.05,0.01,NEUTRAL,0.33,0.15,189.4,189.7,0.12,True,FLAT

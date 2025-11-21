@@ -1,0 +1,129 @@
+/* -------------------------
+   기본 레이아웃 스타일
+-------------------------- */
+
+body {
+    padding-top: 20px;
+    background-color: #f0f2f5;
+}
+
+.card {
+    margin-bottom: 20px;
+    border: none;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+#chart-container {
+    height: 500px;
+    width: 100%;
+    background-color: #fff;
+    position: relative;
+}
+
+.log-box {
+    height: 150px;
+    overflow-y: auto;
+    background: #1e1e1e;
+    color: #00ff00;
+    font-family: monospace;
+    padding: 10px;
+    font-size: 0.8rem;
+}
+
+.scan-result-box {
+    height: 200px;
+    overflow-y: auto;
+}
+
+/* -------------------------
+   CSV 미리보기 텍스트 박스
+-------------------------- */
+
+#csv-view {
+    max-height: 200px;
+    overflow-y: auto;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 5px;
+    font-size: 0.85rem;
+    border: 1px solid #ddd;
+    white-space: pre-wrap;
+}
+
+/* -------------------------
+   CSV 시그널 리스트(스크롤)
+-------------------------- */
+
+#csvPreview {
+    max-height: 350px;      /* 원하는 만큼 조절 가능 */
+    overflow-y: auto;       /* 스크롤 가능 */
+    margin-top: 10px;
+    padding-right: 5px;
+}
+
+/* -------------------------
+   csv-signal-item (한 줄 카드)
+-------------------------- */
+
+.csv-signal-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+}
+
+/* -------------------------
+   video_id 뱃지
+-------------------------- */
+
+.csv-video-badge {
+    font-size: 11px;
+    background: #6c757d; 
+    color: white;
+    padding: 3px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+/* -------------------------
+   ticker 뱃지
+-------------------------- */
+
+.csv-ticker-badge {
+    font-size: 13px;
+    font-weight: bold;
+    background: #0d6efd;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+/* -------------------------
+   signal(LONG/SHORT) 뱃지
+-------------------------- */
+
+.csv-signal-badge {
+    font-size: 12px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    color: white;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.csv-long {
+    background: #28a745; /* 초록 */
+}
+
+.csv-short {
+    background: #dc3545; /* 빨강 */
+}
+
+.csv-neutral {
+    background: #6c757d; /* 회색 */
+}

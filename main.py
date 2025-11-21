@@ -1,5 +1,5 @@
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI,Request
 from starlette.responses import FileResponse
 import asyncio
 import threading
@@ -11,11 +11,13 @@ import config
 from stock_master import StockMaster
 from kis_broker import KISBroker
 from trading_bot import TradingBot
+from fastapi.staticfiles import StaticFiles
 
 # 필수 환경변수 검증
 if not config.validate_keys(): exit() 
 
 app = FastAPI()
+app.mount("/static", StaticFiles(directory="static"), name="static")
 loop = None
 
 print("--- [시스템 초기화] 마크 미너비니 봇 시작 ---")
@@ -106,6 +108,29 @@ async def read_csv():
     except Exception as e:
         return {"error": str(e)}
 
+@app.post("/preview_csv_signals")
+async def preview_csv_signals(request: Request):
+    data = await request.json()
+    file_path = data.get("path")
+
+    try:
+        df = pd.read_csv(file_path)
+
+        preview = []
+        for _, row in df.iterrows():
+            preview.append({
+                "video_id": row["video_id"],
+                "ticker": row["ticker"],
+                "signal": row["signal"],
+                "combined_score": row["combined_score"],
+                "confidence": row["confidence"],
+                "surge_score": row["surge_score"]
+            })
+
+        return {"status": "ok", "data": preview}
+
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 # === 차트 데이터 (일봉 전용) ===
 @app.get("/get_chart_data")
