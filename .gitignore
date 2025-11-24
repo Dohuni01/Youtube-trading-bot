@@ -1,0 +1,9 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment secrets
+.env
+
+# (기타 VSCode 설정 등)
+.vscode/

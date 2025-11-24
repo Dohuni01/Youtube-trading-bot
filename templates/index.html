@@ -2,136 +2,267 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <title>Auto Stock Bot</title>
-
-    <!-- Bootstrap -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-
-    <!-- Chart Library -->
-    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
-
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="/static/css/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>하이브리드 트레이딩 봇</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body { padding: 20px; background-color: #f4f6f9; font-family: 'Segoe UI', sans-serif; }
+        
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .card-header { background-color: #fff; border-bottom: 1px solid #eee; font-weight: 600; padding: 15px 20px; border-radius: 12px 12px 0 0 !important; }
+        
+        .btn-action { border-radius: 8px; padding: 8px 20px; font-weight: 500; transition: all 0.2s; }
+        .btn-action:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        
+        .log-box { 
+            height: 350px; 
+            overflow-y: auto; 
+            background: #1e1e1e; 
+            color: #00ff00; 
+            font-family: 'Consolas', monospace; 
+            padding: 15px; 
+            border-radius: 8px; 
+            font-size: 0.85rem; 
+            line-height: 1.5;
+        }
+        
+        /* 스크롤바 커스텀 */
+        .log-box::-webkit-scrollbar { width: 8px; }
+        .log-box::-webkit-scrollbar-track { background: #2d2d2d; }
+        .log-box::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+        
+        .table-custom th { background-color: #f8f9fa; color: #666; font-weight: 600; font-size: 0.9rem; }
+        .table-custom td { vertical-align: middle; font-size: 0.95rem; }
+        
+        .ticker-badge { font-weight: 700; font-size: 0.9rem; }
+        .strategy-info { font-size: 0.8rem; color: #666; }
+    </style>
 </head>
-
 <body>
-<div class="container-fluid" style="max-width: 1400px;">
-
-    <!-- 상단 봇 컨트롤 -->
-    <div class="row mb-3">
+<div class="container">
+    <div class="row mb-4">
         <div class="col-12">
             <div class="card">
-                <div class="card-body d-flex justify-content-between align-items-center py-3">
-                    <h4 class="m-0">🤖 주식 자동매매 파트너</h4>
+                <div class="card-body d-flex justify-content-between align-items-center">
                     <div>
-                        <span id="bot-status" class="badge bg-secondary me-2">연결 확인 중...</span>
-                        <button class="btn btn-success btn-sm" onclick="controlBot('start')">▶ 봇 시작</button>
-                        <button class="btn btn-danger btn-sm" onclick="controlBot('stop')">⏹ 봇 정지</button>
+                        <h3 class="m-0 fw-bold text-primary"><i class="bi bi-robot"></i> 하이브리드 봇</h3>
+                        <p class="text-muted m-0 small mt-1">
+                            <span class="badge bg-light text-dark border me-1">백테스팅</span>
+                            <span class="badge bg-light text-dark border me-1">기술적 앙상블</span>
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">유튜브 실시간</span>
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="status-indicator" class="d-flex align-items-center text-secondary fw-bold">
+                            <i class="bi bi-circle-fill me-2 small"></i>
+                            <span id="bot-status-text">상태 확인 중...</span>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn btn-success btn-action" onclick="controlBot('start')">
+                                <i class="bi bi-play-fill"></i> 봇 시작
+                            </button>
+                            <button class="btn btn-danger btn-action" onclick="controlBot('stop')">
+                                <i class="bi bi-stop-fill"></i> 봇 정지
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 본문 -->
     <div class="row">
         <div class="col-lg-8">
-
-            <!-- 스캐너 -->
-            <div class="card border-primary">
-                <div class="card-header bg-primary text-white d-flex justify-content-between">
-                    <span>📡 전체 종목 스캐닝 (Mark Minervini Trend)</span>
-                    <div>
-                        <span id="scan-progress-text" class="badge bg-light text-dark me-2">대기 중</span>
-                        <button class="btn btn-sm btn-light text-primary fw-bold" onclick="startScan()">📡 스캔 시작</button>
-                        <button class="btn btn-sm btn-outline-light" onclick="stopScan()">중지</button>
-                    </div>
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-list-check me-2"></i>감시 및 보유 종목</span>
+                    <span class="badge bg-secondary" id="strategy-count">0개</span>
                 </div>
-
-                <div class="card-body">
-                    <div class="progress mb-3" style="height: 20px;">
-                        <div id="scan-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%"></div>
-                    </div>
-
-                    <p class="text-muted small mb-2">
-                        * 국내 전 종목 검사 중<br>
-                        * 현재 검사 중: <span id="current-scan-stock" class="fw-bold">-</span>
-                    </p>
-
-                    <div class="table-responsive scan-result-box border rounded">
-                        <table class="table table-sm table-hover mb-0">
-                            <thead class="table-light sticky-top">
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 600px; overflow: auto;">
+                        <table class="table table-hover table-custom mb-0">
+                            <thead class="sticky-top">
                                 <tr>
-                                    <th>코드</th>
-                                    <th>종목명</th>
-                                    <th>현재가</th>
-                                    <th>이평(50/200)</th>
-                                    <th>차트</th>
+                                    <th style="width: 25%">종목</th>
+                                    <th style="width: 15%">상태</th>
+                                    <th style="width: 40%">전략 데이터</th>
+                                    <th style="width: 20%" class="text-end">현재가 / 수익률</th>
                                 </tr>
                             </thead>
-                            <tbody id="scan-result-body"></tbody>
+                            <tbody id="strategy-list">
+                                <tr><td colspan="4" class="text-center p-5 text-muted">데이터를 불러오는 중입니다...</td></tr>
+                            </tbody>
                         </table>
                     </div>
                 </div>
             </div>
-
-            <!-- 차트 -->
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between">
-                    <span class="badge bg-secondary">일봉 (1년)</span>
-
-                    <div class="input-group input-group-sm" style="width: 250px;">
-                        <input type="text" id="stock-code" class="form-control" placeholder="종목명/코드"
-                               onkeydown="if(event.key==='Enter') loadChart()">
-                        <button class="btn btn-primary" onclick="loadChart()">검색</button>
-                    </div>
-                </div>
-
-                <div class="card-body p-0">
-                    <div id="chart-container"></div>
-                </div>
-            </div>
-
         </div>
 
-        <!-- 오른쪽 사이드 -->
         <div class="col-lg-4">
-
-            <!-- 잔고 -->
             <div class="card mb-3">
-                <div class="card-header">💰 잔고</div>
-                <ul class="list-group list-group-flush" id="balance-list" style="height: 100px; overflow-y: auto;"></ul>
-            </div>
-
-            <!-- CSV UI -->
-            <div class="card mb-3">
-                <div class="card-header">📄 CSV 파일 확인</div>
-                <div class="card-body">
-
-                    <button class="btn btn-primary btn-sm" onclick="readCSVAndPreview()">📄 CSV 파일 읽기</button>
-
-                    <pre id="csv-view" class="mt-3 csv-text-box">
-CSV 결과가 여기에 표시됩니다...
-                    </pre>
-
-                    <div id="csvPreview" class="mt-3"></div>
-                </div>
-            </div>
-
-            <!-- 로그 -->
-            <div class="card">
-                <div class="card-header">📝 로그</div>
+                <div class="card-header"><i class="bi bi-wallet2 me-2"></i>계좌 잔고 현황</div>
                 <div class="card-body p-0">
-                    <div id="log-view" class="log-box">대기 중...</div>
+                    <ul class="list-group list-group-flush" id="balance-list" style="max-height: 250px; overflow: auto;">
+                        <li class="list-group-item text-center text-muted small py-4">잔고 내역이 없습니다.</li>
+                    </ul>
                 </div>
             </div>
 
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-terminal me-2"></i>실시간 로그</span>
+                    <small class="text-muted">자동 업데이트</small>
+                </div>
+                <div class="card-body p-2">
+                    <div id="log-view" class="log-box">
+                        <div>> 시스템 준비 완료.</div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- 통합 JS -->
-<script src="/static/js/app.js"></script>
+<script>
+    // 봇 제어 함수
+    function controlBot(action) {
+        fetch(`/${action}`, {method: 'POST'})
+            .then(res => res.json())
+            .then(data => {
+                // 버튼 클릭 시 즉각적인 피드백 로그 추가
+                const logBox = document.getElementById('log-view');
+                logBox.innerHTML += `<div>> 명령 전송: ${action}... (${data.msg})</div>`;
+                logBox.scrollTop = logBox.scrollHeight;
+            })
+            .catch(err => alert("명령 전송 실패"));
+    }
 
+    // 상태 업데이트 (1초 주기)
+    async function updateStatus() {
+        try {
+            const res = await fetch('/status');
+            const data = await res.json();
+            
+            // 1. 봇 상태 표시
+            const statusText = document.getElementById('bot-status-text');
+            const statusIndicator = document.getElementById('status-indicator');
+            
+            if (data.running) {
+                statusText.innerText = "실행 중 (감시 ON)";
+                statusIndicator.className = "d-flex align-items-center text-success fw-bold";
+            } else {
+                statusText.innerText = "정지됨";
+                statusIndicator.className = "d-flex align-items-center text-secondary fw-bold";
+            }
+            
+            // 2. 로그 업데이트 (마지막 로그가 다르면 추가)
+            const logBox = document.getElementById('log-view');
+            if (data.last_log && logBox.lastElementChild?.innerText !== data.last_log) {
+                // 타임스탬프가 포함된 로그인지 확인하고 단순 텍스트로 추가
+                const div = document.createElement('div');
+                div.innerText = data.last_log;
+                logBox.appendChild(div);
+                logBox.scrollTop = logBox.scrollHeight;
+            }
+
+            // 3. 전략 리스트 업데이트
+            const tbody = document.getElementById('strategy-list');
+            const countBadge = document.getElementById('strategy-count');
+            let html = "";
+            let count = 0;
+
+            for(const [code, info] of Object.entries(data.strategies)) {
+                const pos = data.positions[code];
+                count++;
+                
+                // 상태 뱃지
+                let stateBadge = "";
+                if (pos.state === "POSITION") stateBadge = "<span class='badge bg-primary'>보유중</span>";
+                else if (pos.state.includes("ORDERED")) stateBadge = "<span class='badge bg-warning text-dark'>주문중</span>";
+                else stateBadge = "<span class='badge bg-light text-secondary border'>감시중</span>";
+
+                // 전략 정보 (백테스트 점수 등)
+                let strategyInfo = "";
+                if (info.combined_score > 0) {
+                    strategyInfo = `<div class='strategy-info'>
+                        <span class='text-success'>백테스트</span> | 점수: <b>${info.combined_score.toFixed(2)}</b> <br>
+                        AI확신: ${info.confidence.toFixed(2)} | 엣지: ${(info.ticker_edge*100).toFixed(1)}%
+                    </div>`;
+                } else {
+                    strategyInfo = `<div class='strategy-info text-muted'>기술적 분석 / 유튜브 감시 대기</div>`;
+                }
+
+                // 현재가 및 수익률 (보유 중일 때만 표시)
+                let priceInfo = "";
+                if (pos.state === "POSITION") {
+                    const currentPrice = pos.last_known_price || pos.avg_price;
+                    const profit = ((currentPrice - pos.avg_price) / pos.avg_price) * 100;
+                    const profitColor = profit >= 0 ? "text-danger" : "text-primary"; // 국내 주식 빨강=상승
+                    priceInfo = `
+                        <div class='fw-bold'>${currentPrice.toLocaleString()}</div>
+                        <div class='${profitColor} small'>${profit > 0 ? '+' : ''}${profit.toFixed(2)}%</div>
+                    `;
+                } else {
+                    priceInfo = `<span class='text-muted small'>-</span>`;
+                }
+
+                html += `<tr>
+                    <td>
+                        <div class="ticker-badge">${code}</div>
+                        <div class="small text-muted text-truncate" style="max-width: 120px;">${info.name}</div>
+                    </td>
+                    <td>${stateBadge}</td>
+                    <td>${strategyInfo}</td>
+                    <td class="text-end">${priceInfo}</td>
+                </tr>`;
+            }
+            
+            tbody.innerHTML = html || '<tr><td colspan="4" class="text-center p-4 text-muted">감시 중인 종목이 없습니다.</td></tr>';
+            countBadge.innerText = `${count}개`;
+
+        } catch(e) { console.error(e); }
+    }
+
+    // 잔고 업데이트 (5초 주기)
+    async function updateBalance() {
+        try {
+            const res = await fetch('/get_all_balance');
+            const data = await res.json();
+            const list = document.getElementById('balance-list');
+            
+            let itemsHtml = "";
+            let hasItem = false;
+
+            const addItem = (name, qty, avg, type) => {
+                hasItem = true;
+                const typeBadge = type === '국내' ? 'bg-primary' : 'bg-warning text-dark';
+                itemsHtml += `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge ${typeBadge} me-1" style="font-size:0.7rem;">${type}</span>
+                        <span class="fw-bold" style="font-size:0.9rem;">${name}</span>
+                    </div>
+                    <div class="text-end" style="line-height:1.2;">
+                        <div class="fw-bold">${qty}주</div>
+                        <div class="text-muted small">평단 ${parseInt(avg).toLocaleString()}</div>
+                    </div>
+                </li>`;
+            };
+
+            if(data.domestic?.output1) data.domestic.output1.forEach(i => addItem(i.prdt_name, i.hldg_qty, i.pchs_avg_pric, '국내'));
+            if(data.overseas?.output1) data.overseas.output1.forEach(i => addItem(i.ovrs_item_name, i.ovrs_cblc_qty, i.pchs_avg_pric, '해외'));
+
+            list.innerHTML = hasItem ? itemsHtml : '<li class="list-group-item text-center text-muted small py-4">보유 주식이 없습니다.</li>';
+
+        } catch(e) {}
+    }
+
+    // 초기 실행 및 주기적 호출
+    updateStatus();
+    updateBalance();
+    setInterval(updateStatus, 1000);
+    setInterval(updateBalance, 5000);
+</script>
 </body>
 </html>
