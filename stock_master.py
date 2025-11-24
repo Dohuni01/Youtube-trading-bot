@@ -5,10 +5,11 @@ import ssl
 import zipfile
 import threading
 import datetime
+import shutil
 
 class StockMaster:
     """
-    종목 마스터 파일 로드 및 관리 (미국 나스닥/뉴욕/아메리카 지원)
+    종목 마스터 파일 로드 및 관리 (미국 나스닥/뉴욕/아메리카 자동 다운로드 지원)
     """
     def __init__(self, base_dir="."):
         self.master_db = {} 
@@ -33,21 +34,85 @@ class StockMaster:
     def log(self, message):
         print(message)
 
+    def download_overseas_master(self, market_code, file_name):
+        """ 
+        해외 주식 마스터 파일 다운로드 및 압축 해제 
+        market_code: nasmst, nysmst, amsmst
+        file_name: NASMST.txt (저장할 이름)
+        """
+        target_path = os.path.join(self.base_dir, file_name)
+        
+        # 이미 오늘 날짜로 다운로드된 파일이 있으면 스킵
+        if os.path.exists(target_path):
+            try:
+                mtime = datetime.date.fromtimestamp(os.path.getmtime(target_path))
+                if mtime == datetime.date.today():
+                    self.log(f"   [마스터] {file_name} (최신) 유지.")
+                    return True
+            except: pass
+
+        # URL 패턴 시도 (cod.zip 또는 zip)
+        # KIS API 예제 등에서 사용하는 URL 패턴 확인 필요
+        # 보통 https://new.real.download.dws.co.kr/common/master/{market_code}.cod.zip 형태일 수 있음
+        
+        urls_to_try = [
+            f"https://new.real.download.dws.co.kr/common/master/{market_code}.cod.zip",
+            f"https://new.real.download.dws.co.kr/common/master/{market_code}.zip"
+        ]
+        
+        zip_path = os.path.join(self.base_dir, f"{market_code}.zip")
+        
+        success = False
+        ssl._create_default_https_context = ssl._create_unverified_context
+
+        for url in urls_to_try:
+            try:
+                self.log(f"   [다운로드 시도] {url} ...")
+                urllib.request.urlretrieve(url, zip_path)
+                
+                with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                    zip_ref.extractall(self.base_dir)
+                    
+                    # 압축 풀린 파일명 찾기
+                    extracted_files = zip_ref.namelist()
+                    if extracted_files:
+                        extracted_file = extracted_files[0]
+                        extracted_path = os.path.join(self.base_dir, extracted_file)
+                        
+                        if os.path.exists(extracted_path):
+                            # 기존 파일이 있으면 삭제 후 이동 (덮어쓰기 에러 방지)
+                            if os.path.exists(target_path):
+                                os.remove(target_path)
+                            shutil.move(extracted_path, target_path)
+                            self.log(f"   [완료] {file_name} 생성됨.")
+                            success = True
+                            break 
+            except Exception as e:
+                self.log(f"   [실패] {url}: {e}")
+                continue
+        
+        if os.path.exists(zip_path): os.remove(zip_path)
+        return success
+
     def load_all_masters(self):
         """ 해외 주식 마스터 파일 로드 """
         try:
-            # 해외 주식 파일명 매핑
-            overseas_files = {
-                "NASD": "NASMST.txt",
-                "NYSE": "NYSMST.txt",
-                "AMEX": "AMSMST.txt"
-            }
+            # 1. 해외 주식 파일 다운로드 및 로드
+            # (시장코드, 다운로드명, 저장파일명)
+            markets = [
+                ("NASD", "nasmst", "NASMST.txt"),
+                ("NYSE", "nysmst", "NYSMST.txt"),
+                ("AMEX", "amsmst", "AMSMST.txt")
+            ]
             
-            for market, filename in overseas_files.items():
-                self.log(f"[마스터] 해외 주식({market}) 로드 중...")
+            for market, download_name, filename in markets:
+                # 파일 다운로드 시도
+                if not self.download_overseas_master(download_name, filename):
+                     self.log(f"   [경고] {market} 마스터 파일 다운로드 실패. 기존 파일이 있다면 사용합니다.")
+
+                self.log(f"[마스터] {market} 종목 로드 중...")
                 filepath = os.path.join(self.base_dir, filename)
                 
-                # 파일이 없으면 패스 (경고 출력)
                 if not os.path.exists(filepath):
                     self.log(f"   [경고] {filename} 파일이 없습니다. (해당 시장 검색 불가)")
                     continue
@@ -55,6 +120,7 @@ class StockMaster:
                 try:
                     # 인코딩은 파일 상태에 따라 다를 수 있음 (보통 EUC-KR)
                     with open(filepath, 'r', encoding='EUC-KR', errors='ignore') as f:
+                        count = 0
                         for line in f:
                             parts = line.split('\t')
                             if len(parts) > 7:
@@ -74,6 +140,8 @@ class StockMaster:
                                 self.master_db[stock_code.upper()] = info
                                 if kor_name: self.master_db[kor_name.upper()] = info
                                 if eng_name: self.master_db[eng_name.upper()] = info
+                                count += 1
+                        self.log(f"   -> {count}개 종목 로드됨.")
                                 
                 except Exception as e:
                     self.log(f"   [오류] {filename} 파싱 중 에러: {e}")
@@ -107,7 +175,7 @@ class StockMaster:
             if q in name.upper(): 
                 return info
         return None
-        
-    # (국내 주식 관련 함수는 필요 없으면 비워두거나 삭제해도 무방)
+
+    # (국내 주식 다운로드가 필요할 경우를 위한 더미 함수들)
     def load_domestic_master(self, *args): return None 
     def download_master_file(self, *args): return False
